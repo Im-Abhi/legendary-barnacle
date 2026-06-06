@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <title>Live Orders</title>
+</head>
+
+<body>
+    <h1>Live Order Dashboard</h1>
+    <table border="1">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Customer</th>
+                <th>Product</th>
+                <th>Status</th>
+                <th>Updated_At</th>
+            </tr>
+        </thead>
+        <tbody id="orders-body"></tbody>
+    </table>
+
+    <script>
+        const orders = {};
+
+        const eventSource = new EventSource("http://localhost:8000/api/stream");
+
+        const tbody = document.getElementById("orders-body");
+
+        function renderOrders() {
+            tbody.innerHTML = "";
+
+            Object.values(orders).forEach((order) => {
+                const row = document.createElement("tr");
+
+                row.innerHTML = `
+        <td>${order.id}</td>
+        <td>${order.customer_name}</td>
+        <td>${order.product_name}</td>
+        <td>${order.status}</td>
+        <td>${order.updated_at}</td>
+      `;
+
+                tbody.appendChild(row);
+            });
+        }
+
+        async function fetchInitialOrders() {
+            try {
+                const res = await fetch("http://localhost:8000/api/orders");
+                const data = await res.json();
+                data.forEach(order => {
+                    orders[order.id] = order;
+                });
+                renderOrders();
+            } catch (err) {
+                console.error("Failed to fetch initial orders:", err);
+            }
+        }
+
+        fetchInitialOrders();
+
+        eventSource.onmessage = function (event) {
+            const data = JSON.parse(event.data);
+
+            if (!data.operation) {
+                console.log(data.message);
+                return;
+            }
+
+            const { operation, record } = data;
+
+            if (operation === "INSERT") {
+                orders[record.id] = record;
+            }
+
+            if (operation === "UPDATE") {
+                orders[record.id] = record;
+            }
+
+            if (operation === "DELETE") {
+                delete orders[record.id];
+            }
+
+            renderOrders();
+        };
+
+        eventSource.onopen = () => {
+            console.log("Connected to SSE stream");
+        };
+
+        eventSource.onerror = (err) => {
+            console.error("SSE connection error", err);
+        };
+    </script>
+</body>
+
+</html>
