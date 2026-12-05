@@ -1,0 +1,12 @@
+You are required to design and implement a system where clients automatically receive 
+updates whenever data in the database changes. The system should not rely on frequent 
+polling from clients. The challenge is to think about how updates can be efficiently 
+propagated from the database to connected clients in real-time. 
+Requirements 
+• Database Changes – Assume you have a table called 'orders' with fields: 
+id (int, primary key), customer_name (string), product_name (string), 
+status (string: 'pending', 'shipped', 'delivered'), updated_at (timestamp). 
+Any insert/update/delete on this table should trigger an update to 
+clients. 
+• Client Updates –When something changes in the database, they should 
+get notified automatically with the new data.
